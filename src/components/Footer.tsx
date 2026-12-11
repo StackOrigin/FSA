@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Facebook, Instagram, Youtube, Mail, Phone, MapPin} from 'lucide-react';
+import { getPublicGallery } from '../lib/api';
 import '../styles/Footer.css';
 
 interface FooterProps {
@@ -8,6 +10,14 @@ interface FooterProps {
 }
 
 export function Footer({ onNavigate }: FooterProps) {
+  const [galleryEnabled, setGalleryEnabled] = useState(true);
+
+  useEffect(() => {
+    getPublicGallery()
+      .then((payload) => setGalleryEnabled(payload.features.gallery !== false))
+      .catch(() => setGalleryEnabled(true));
+  }, []);
+
   const footerLinks = {
     'Quick Links': [
       { label: 'Home', path: '/' },
@@ -17,7 +27,7 @@ export function Footer({ onNavigate }: FooterProps) {
     ],
     'Resources': [
       { label: 'Events', path: '/events' },
-      { label: 'Gallery', path: '/gallery' },
+      ...(galleryEnabled ? [{ label: 'Gallery', path: '/gallery' }] : []),
       { label: 'Contact', path: '/contact' },
     ],
   };

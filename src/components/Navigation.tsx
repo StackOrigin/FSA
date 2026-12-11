@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Moon, Sun } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { getPublicGallery } from '../lib/api';
 import '../styles/Navigation.css';
 
 interface NavigationProps {
@@ -14,8 +15,15 @@ interface NavigationProps {
 export function Navigation({ currentPage, onNavigate, darkMode, toggleDarkMode }: NavigationProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [galleryEnabled, setGalleryEnabled] = useState(true);
   const location = useLocation();
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    getPublicGallery()
+      .then((payload) => setGalleryEnabled(payload.features.gallery !== false))
+      .catch(() => setGalleryEnabled(true));
+  }, []);
 
   const navItems = [
     { id: 'home', label: 'Home', path: '/' },
@@ -23,7 +31,7 @@ export function Navigation({ currentPage, onNavigate, darkMode, toggleDarkMode }
     { id: 'notice', label: 'Notice', path: '/notice' },
     { id: 'admissions', label: 'Admissions', path: '/admissions' },
     { id: 'events', label: 'Events', path: '/events' },
-    { id: 'gallery', label: 'Gallery', path: '/gallery' },
+    ...(galleryEnabled ? [{ id: 'gallery', label: 'Gallery', path: '/gallery' }] : []),
     { id: 'contact', label: 'Contact', path: '/contact' }
   ];
 

@@ -73,6 +73,13 @@
 .gallery-filter-container {
   max-width: 80rem;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gallery-year-buttons {
+  padding-bottom: 0.15rem;
 }
 
 .gallery-filter-buttons {
@@ -494,6 +501,54 @@
 .gallery-modal-nav-icon {
   width: 1.5rem;
   height: 1.5rem;
+}
+
+.gallery-videos-section {
+  padding: 2rem 1rem 4rem;
+}
+
+.gallery-videos-title {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.gallery-videos-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 1fr;
+}
+
+.gallery-video-card {
+  overflow: hidden;
+}
+
+.gallery-video-embed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #111827;
+}
+
+.gallery-video-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.gallery-video-title {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .gallery-videos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Utility */

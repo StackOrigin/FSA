@@ -1,46 +1,44 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { getGalleryItems, getGalleryCategories } from '../../lib/api';
+import { Navigate } from 'react-router-dom';
+import { getPublicGallery, type GalleryImage, type GalleryVideo, type GalleryYearGroup } from '../../lib/api';
 import '../../styles/pages/GalleryPage.css';
+
+const ALL_CATEGORY = 'all';
 
 export function GalleryPage() {
   const [selectedImage, setSelectedImage] = useState<number | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
-
-  const [apiImages, setApiImages] = useState<Array<{ url: string; title: string; category: string }>>([]);
-  const [categories, setCategories] = useState<string[]>(['all']);
+  const [gallery, setGallery] = useState<GalleryYearGroup[]>([]);
+  const [galleryYears, setGalleryYears] = useState<number[]>([]);
+  const [videos, setVideos] = useState<GalleryVideo[]>([]);
+  const [galleryEnabled, setGalleryEnabled] = useState(true);
+  const [videosEnabled, setVideosEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
       try {
-        // Fetch gallery items and categories from site-data endpoint
-        const [items, cats] = await Promise.all([getGalleryItems(), getGalleryCategories()]);
-
-        const flatImages: Array<{ url: string; title: string; category: string }> = (items ?? []).map((item: any) => ({
-          url: String(item?.src ?? item?.url ?? ''),
-          title: String(item?.alt ?? item?.title ?? 'Untitled'),
-          category: String(item?.category ?? 'General'),
-        }));
-
-        setApiImages(flatImages.filter(img => img.url));
-
-        // Build categories from API, deduplicate, and normalize to lowercase
-        // Only "all" is hardcoded; if API already returns "All", we use it as-is
-        const rawCats: string[] = Array.isArray(cats)
-          ? cats.map((c: any) => String(c).toLowerCase()).filter(Boolean)
-          : [];
-        const dedupedCats: string[] = [];
-        rawCats.forEach((c) => {
-          if (!dedupedCats.includes(c)) dedupedCats.push(c);
-        });
-        const hasAll = dedupedCats.includes('all');
-        setCategories(hasAll ? dedupedCats : ['all', ...dedupedCats]);
+        const payload = await getPublicGallery();
+        setGalleryEnabled(payload.features.gallery !== false);
+        setVideosEnabled(payload.features.videos === true);
+        setGallery(payload.gallery);
+        setGalleryYears(payload.galleryYears);
+        setVideos(payload.videos);
+        const defaultYear = payload.gallery.find((group) => group.items.length > 0)?.year
+          ?? payload.galleryYears[0]
+          ?? payload.gallery[0]?.year
+          ?? null;
+        setSelectedYear(defaultYear);
+        setSelectedCategory(ALL_CATEGORY);
       } catch (e) {
         console.error('Failed to load gallery from API', e);
-        setApiImages([]);
+        setGallery([]);
+        setGalleryYears([]);
+        setVideos([]);
       } finally {
         setLoading(false);
       }
@@ -51,17 +49,38 @@ export function GalleryPage() {
 
   useEffect(() => {
     setSelectedImage(null);
-  }, [selectedCategory]);
+  }, [selectedCategory, selectedYear]);
 
-  const images = apiImages;
+  const activeYear = useMemo(
+    () => gallery.find((group) => group.year === selectedYear) ?? null,
+    [gallery, selectedYear],
+  );
 
-  const filteredImages = selectedCategory === 'all'
-    ? images
-    : images.filter((img) => img.category.toLowerCase() === selectedCategory);
+  const categories = useMemo(
+    () => activeYear?.categories.map((category) => category.name).filter(Boolean) ?? [],
+    [activeYear],
+  );
+
+  const filteredImages = useMemo(() => {
+    if (!activeYear) return [] as GalleryImage[];
+    if (selectedCategory === ALL_CATEGORY) {
+      return [...activeYear.items].sort((a, b) => a.order - b.order);
+    }
+    const category = activeYear.categories.find((item) => item.name === selectedCategory);
+    return [...(category?.images ?? [])].sort((a, b) => a.order - b.order);
+  }, [activeYear, selectedCategory]);
+
+  const handleYearChange = (year: number) => {
+    setSelectedYear(year);
+    setSelectedCategory(ALL_CATEGORY);
+  };
+
+  if (!loading && !galleryEnabled) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="pt-20">
-      {/* Hero Section */}
       <section className="gallery-hero">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -69,17 +88,38 @@ export function GalleryPage() {
           transition={{ duration: 0.6 }}
           className="gallery-hero-content"
         >
-
           <p className="gallery-hero-description">
             Explore life at FSA through images that capture our vibrant community.
           </p>
         </motion.div>
       </section>
 
-      {/* Category Filter */}
       <section className="gallery-filter-section">
         <div className="gallery-filter-container">
-          <div className="gallery-filter-buttons">
+          {galleryYears.length > 0 && (
+            <div className="gallery-filter-buttons gallery-year-buttons" role="group" aria-label="Filter gallery by year">
+              {galleryYears.map((year) => (
+                <motion.button
+                  key={year}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleYearChange(year)}
+                  className={`gallery-filter-btn ${selectedYear === year ? 'active' : ''}`}
+                >
+                  {year}
+                </motion.button>
+              ))}
+            </div>
+          )}
+          <div className="gallery-filter-buttons" role="group" aria-label="Filter gallery by category">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setSelectedCategory(ALL_CATEGORY)}
+              className={`gallery-filter-btn ${selectedCategory === ALL_CATEGORY ? 'active' : ''}`}
+            >
+              All photos
+            </motion.button>
             {categories.map((category) => (
               <motion.button
                 key={category}
@@ -88,14 +128,13 @@ export function GalleryPage() {
                 onClick={() => setSelectedCategory(category)}
                 className={`gallery-filter-btn ${selectedCategory === category ? 'active' : ''}`}
               >
-                {category.charAt(0).toUpperCase() + category.slice(1)}
+                {category}
               </motion.button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Gallery Grid */}
       <section className="gallery-grid-section">
         <div className="gallery-grid-container">
           {loading ? (
@@ -112,7 +151,7 @@ export function GalleryPage() {
               <AnimatePresence mode="popLayout">
                 {filteredImages.map((image, index) => (
                   <motion.div
-                    key={`${image.url}-${index}`}
+                    key={image.id || `${image.src}-${index}`}
                     layout
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -126,13 +165,13 @@ export function GalleryPage() {
                     <div className="gallery-card-inner">
                       <div className="gallery-card-image-wrapper">
                         <motion.img
-                          src={image.url}
-                          alt={image.title}
+                          src={image.src}
+                          alt={image.alt}
                           className="gallery-card-image"
                         />
                         <div className="gallery-card-overlay" />
                         <div className="gallery-card-info">
-                          <h3 className="gallery-card-title">{image.title}</h3>
+                          <h3 className="gallery-card-title">{image.alt}</h3>
                           <div className="gallery-card-category">
                             {image.category}
                           </div>
@@ -147,9 +186,31 @@ export function GalleryPage() {
         </div>
       </section>
 
-      {/* Image Modal */}
+      {videosEnabled && videos.length > 0 && (
+        <section className="gallery-videos-section">
+          <div className="gallery-grid-container">
+            <h2 className="gallery-videos-title">Videos</h2>
+            <div className="gallery-videos-grid">
+              {videos.map((video) => (
+                <article key={video.id} className="gallery-video-card">
+                  <div className="gallery-video-embed">
+                    <iframe
+                      src={video.embedUrl}
+                      title={video.title || 'School video'}
+                      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  </div>
+                  {video.title && <h3 className="gallery-video-title">{video.title}</h3>}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <AnimatePresence>
-        {selectedImage !== null && (
+        {selectedImage !== null && filteredImages[selectedImage] && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -218,8 +279,8 @@ export function GalleryPage() {
               }}
             >
               <img
-                src={filteredImages[selectedImage].url}
-                alt={filteredImages[selectedImage].title}
+                src={filteredImages[selectedImage].src}
+                alt={filteredImages[selectedImage].alt}
                 style={{
                   display: 'block',
                   maxWidth: '85vw',
@@ -233,7 +294,7 @@ export function GalleryPage() {
               />
               <div className="gallery-modal-info">
                 <h3 className="gallery-modal-title">
-                  {filteredImages[selectedImage].title}
+                  {filteredImages[selectedImage].alt}
                 </h3>
                 <div className="gallery-modal-category">
                   {filteredImages[selectedImage].category}
@@ -244,7 +305,6 @@ export function GalleryPage() {
               </div>
             </motion.div>
 
-            {/* Navigation Arrows */}
             <div className="gallery-modal-nav">
               <motion.button
                 whileHover={{ scale: 1.1 }}
