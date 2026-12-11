@@ -12,6 +12,7 @@ import { EventsPage } from './components/pages/EventsPage';
 import { GalleryPage } from './components/pages/GalleryPage';
 import { ContactPage } from './components/pages/ContactPage';
 import { NIVAKSHA_CONFIG } from './lib/nivaksha-config';
+import { applyRouteSeo } from './lib/seo';
 import './styles/App.css';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    applyRouteSeo(location.pathname);
   }, [location.pathname]);
 
   const toggleDarkMode = () => {
