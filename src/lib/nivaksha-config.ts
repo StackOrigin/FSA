@@ -1,7 +1,7 @@
 /**
  * Nivaksha API Configuration
  * 
- * Base URL: https://nivaksha.me/api (production)
+ * Base URL: https://nivaksha.com.np/api (production)
  * Development: http://localhost:4000/api
  * 
  * School context via query param ?school=school-id or header x-school-id
@@ -20,13 +20,13 @@ const getEnv = (key: string, fallback: string): string => {
 
 export const NIVAKSHA_CONFIG = {
   // Base API URL - defaults to production, can be overridden via VITE_NIVAKSHA_API_URL
-  baseUrl: getEnv('VITE_NIVAKSHA_API_URL', 'https://nivaksha.me/api'),
+  baseUrl: getEnv('VITE_NIVAKSHA_API_URL', 'https://nivaksha.com.np/api'),
   
   // School ID - required for all API calls, can be set via VITE_SCHOOL_ID
   schoolId: getEnv('VITE_SCHOOL_ID', 'future-stars'),
   
   // Admin panel URL
-  adminUrl: 'https://nivaksha.me/admin',
+  adminUrl: 'https://nivaksha.com.np/admin',
   
   // Default pagination
   defaultLimit: 12,
